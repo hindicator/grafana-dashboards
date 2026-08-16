@@ -5,38 +5,33 @@
 
 ---
 
-## 0. Still unfinished — the destructive step, unchanged
+## 0. DONE — the split-window repair is complete
 
-`otel_logs_v2` still holds **943,088 duplicate rows** pending deletion. This
-number has not moved all session; total row count grows only from live
-ingestion (4.50M → 4.58M), which is expected.
+The DELETE ran 2026-08-16 with user authorisation. **943,088 duplicate rows
+removed.** Final state:
 
-Any dashboard panel covering 2026-08-14 10:00 → 2026-08-16 09:46 UTC shows
-roughly **2× real volume** until this runs. Nothing is corrupted — the data is
-correct *and duplicated*.
-
-Destructive ClickHouse mutations are hook-blocked, so this needs the user:
-
-```bash
-kubectl -n clickhouse exec -i clickhouse-shard0-0 -- sh -c \
- 'clickhouse-client --user "$CLICKHOUSE_ADMIN_USER" \
-    --password "$(cat "$CLICKHOUSE_ADMIN_PASSWORD_FILE")" --mutations_sync 1 \
-    -q "DELETE FROM default.otel_logs_v2
-        WHERE match(Body, '"'"'^\\\\S+ (stdout|stderr) [FP] '"'"')
-          AND TimestampTime < toDateTime('"'"'2026-08-16 09:46:00'"'"')"'
+```
+still_unparsed = 0    missing_sev = 0    total = 3,683,716
 ```
 
-Quoting verified: run verbatim with `SELECT count()` substituted it returns
-exactly `943088`. Safe by construction — corrected copies have a stripped
-`Body` and cannot match; the time bound keeps it on a closed set.
+Pre-delete total was 4,625,781; 4,625,781 − 943,088 = 3,682,693, and the small
+excess over that is live ingestion during the operation. The dashboard no
+longer double-counts and **no panel needs re-checking for doubling**.
 
-**Verify after** (expect `still_unparsed = 0`, `total ≈ 3.56M`):
+Verified beyond the row count, because a matching total does not prove the
+right rows went:
 
-```sql
-SELECT countIf(match(Body, '^\\S+ (stdout|stderr) [FP] ')) AS still_unparsed,
-       countIf(SeverityText = '') AS missing_sev, count() AS total
-FROM default.otel_logs_v2;
-```
+- **Zero exact duplicates** on `(Timestamp, Body, Pod, Container)` inside the
+  repair window. This mattered because the DELETE keys on the CRI wrapper and
+  therefore *structurally cannot* catch a doubled INSERT — corrected copies
+  have a stripped `Body`. Confirmed with a **positive control**: the same query
+  grouped by `Pod` alone finds 219 groups / 948,011 excess, so it does detect
+  repetition. A zero from a check that cannot fail would have proved nothing.
+- **Two volume spikes investigated, both legitimate.** `2026-08-14 10:00` =
+  59,935 against ~13K neighbours, and `2026-08-16 09:00` = 130,377 against
+  18,000. Both are `riven-runner` at 81% (48,725/59,935 and 105,691/130,377) —
+  CI burst traffic. The 08-16 spike is exactly when infra#490 merged and
+  Pulumi ran. Not repair artifacts.
 
 ---
 
@@ -49,6 +44,7 @@ FROM default.otel_logs_v2;
 | Dashboard in Grafana | **Imported**, uid `app-logs-clickhouse`, version 2 |
 | ConfigMap provisioning | **Committed, PR held** — infra `feat/grafana-app-logs-dashboard` |
 | Old Loki dashboard | Trashed → `~/.Trash/app_logs_dashboard-loki-20260816.json` |
+| Split-window repair | **Complete** — 943,088 dupes deleted, 0 residual |
 
 ### The search bug — worth knowing about
 
@@ -83,6 +79,19 @@ ClickHouse), so the datasource layer is exercised as the panels use it:
 - Filter dimensions decomposed individually: window 271,672 → service 9,924 →
   namespace/level 4,174 → stream 4,174. Each predicate does what it claims.
 
+Additionally verified after the §0 delete:
+
+- **Grafana's stored model is byte-identical to source.** Fetched back via
+  `GET /api/dashboards/uid/app-logs-clickhouse` and diffed panel-by-panel:
+  `type`, `rawSql`, `format`, `fieldConfig` and `options` all match, and all 6
+  variables survived. Import did not mangle anything, so whatever renders will
+  render from exactly the config in `gen_dashboard.py`.
+- **All 6 panels return correct data on repaired rows**, queried over
+  2026-08-15 00:00–06:00 (inside the formerly-doubled zone): Overview 58,179
+  lines / 1,254 errors / 2.16% / 29 services; timeseries 361 points ×4 series;
+  top service `openfga` 13,767; logs 1,000 rows with `vis=logs`. ~9,700
+  lines/hour is consistent with undamaged neighbouring hours.
+
 **What is NOT verified: pixels.** Field configs, legends, log-line formatting,
 column widths. This needs a human pass because:
 
@@ -93,9 +102,16 @@ column widths. This needs a human pass because:
 - A browser tab was opened against the dashboard and redirected to `/login`;
   no existing session in Chrome.
 
+- Typing an admin password into a login form is a standing safety rule, not a
+  hook block, so bypass permissions do not change it.
+
 **To finish:** log in to `grafana.riven-ai.dev`, open
-`/d/app-logs-clickhouse/app-logs-clickhouse`, and check the six panels render.
-Do this **after** the §0 delete or the volume panels double-count.
+`/d/app-logs-clickhouse/app-logs-clickhouse`, and look at the six panels. The
+§0 delete is done, so volume is correct — nothing needs re-running first.
+
+The alternative, if a hands-off check is preferred, is deploying
+`grafana-image-renderer` for server-side PNGs. That is an addition to shared
+infra and was not made unilaterally.
 
 ---
 
