@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: dsq, namespace: monitoring}
+spec:
+  restartPolicy: Never
+  containers:
+  - name: c
+    image: curlimages/curl:8.10.1
+    command: ["sh","-c"]
+    args:
+      - 'curl -s -u "$GF_USER:$GF_PASS" -H "Content-Type: application/json" -X POST --data @/q/q.json http://grafana.monitoring.svc.cluster.local/api/ds/query'
+    env:
+    - {name: GF_USER, valueFrom: {secretKeyRef: {name: grafana-admin-credentials, key: admin-user}}}
+    - {name: GF_PASS, valueFrom: {secretKeyRef: {name: grafana-admin-credentials, key: admin-password}}}
+    volumeMounts: [{name: q, mountPath: /q}]
+  volumes: [{name: q, configMap: {name: dsq}}]
