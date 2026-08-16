@@ -1,0 +1,859 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Cluster-wide application logs from ClickHouse (default.otel_logs_v2).",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "database": "default",
+              "table": "otel_logs_v2",
+              "queryType": "table",
+              "mode": "list",
+              "fields": [],
+              "limit": 0
+            }
+          },
+          "pluginVersion": "4.20.0",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    count()                                          AS \"Lines\",\n    countIf(SeverityText IN ('ERROR', 'FATAL'))      AS \"Errors\",\n    round(100 * countIf(SeverityText IN ('ERROR', 'FATAL')) / greatest(count(), 1), 2) AS \"Error %\",\n    uniqExact(ServiceName)                           AS \"Services\"\nFROM default.otel_logs_v2\nWHERE $__timeFilter(TimestampTime)\n    AND $__conditionalAll(ServiceName IN (${service:singlequote}), $service)\n    AND $__conditionalAll(Namespace IN (${namespace:singlequote}), $namespace)\n    AND $__conditionalAll(SeverityText IN (${level:singlequote}), $level)\n    AND $__conditionalAll(Stream IN (${stream:singlequote}), $stream)\n    AND ('$search' = ''\n         OR ('$search_mode' = 'token'     AND (hasToken(Body, lower('$search'))\n                                            OR hasToken(Body, upper('$search'))\n                                            OR hasToken(Body, initcap('$search'))))\n         OR ('$search_mode' = 'substring' AND Body ILIKE '%$search%'))",
+          "refId": "A"
+        }
+      ],
+      "title": "Overview",
+      "type": "stat",
+      "description": "Single scan feeding four stats \u2014 four separate stat panels would mean four full scans of the same filtered range."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "gradientMode": "none",
+            "lineWidth": 0,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ERROR"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FATAL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "dark-red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "WARN"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "INFO"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DEBUG"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TRACE"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 16,
+        "x": 0,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "meta": {
+            "builderOptions": {
+              "database": "default",
+              "table": "otel_logs_v2",
+              "queryType": "table",
+              "mode": "list",
+              "fields": [],
+              "limit": 0
+            }
+          },
+          "pluginVersion": "4.20.0",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    toStartOfInterval(TimestampTime, INTERVAL $__interval_s second) AS time,\n    SeverityText                                                    AS metric,\n    count()                                                         AS count\nFROM default.otel_logs_v2\nWHERE $__timeFilter(TimestampTime)\n    AND $__conditionalAll(ServiceName IN (${service:singlequote}), $service)\n    AND $__conditionalAll(Namespace IN (${namespace:singlequote}), $namespace)\n    AND $__conditionalAll(SeverityText IN (${level:singlequote}), $level)\n    AND $__conditionalAll(Stream IN (${stream:singlequote}), $stream)\n    AND ('$search' = ''\n         OR ('$search_mode' = 'token'     AND (hasToken(Body, lower('$search'))\n                                            OR hasToken(Body, upper('$search'))\n                                            OR hasToken(Body, initcap('$search'))))\n         OR ('$search_mode' = 'substring' AND Body ILIKE '%$search%'))\nGROUP BY time, metric\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Log volume by level",
+      "type": "timeseries",
+      "description": "Long form with a `metric` column and format 0 \u2014 the idiom the ClickHouse plugin's own OTel dashboard uses, so the series split by level without a Grafana transformation."
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      },
+      "id": 3,
+      "options": {
+        "barWidth": 0.8,
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "database": "default",
+              "table": "otel_logs_v2",
+              "queryType": "table",
+              "mode": "list",
+              "fields": [],
+              "limit": 0
+            }
+          },
+          "pluginVersion": "4.20.0",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    if(ServiceName = '', '(no app label)', ServiceName) AS \"Service\",\n    count()                                            AS \"Lines\"\nFROM default.otel_logs_v2\nWHERE $__timeFilter(TimestampTime)\n    AND $__conditionalAll(ServiceName IN (${service:singlequote}), $service)\n    AND $__conditionalAll(Namespace IN (${namespace:singlequote}), $namespace)\n    AND $__conditionalAll(SeverityText IN (${level:singlequote}), $level)\n    AND $__conditionalAll(Stream IN (${stream:singlequote}), $stream)\n    AND ('$search' = ''\n         OR ('$search_mode' = 'token'     AND (hasToken(Body, lower('$search'))\n                                            OR hasToken(Body, upper('$search'))\n                                            OR hasToken(Body, initcap('$search'))))\n         OR ('$search_mode' = 'substring' AND Body ILIKE '%$search%'))\nGROUP BY ServiceName\nORDER BY \"Lines\" DESC\nLIMIT 15",
+          "refId": "A"
+        }
+      ],
+      "title": "Top services by volume",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warnings"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "id": 4,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Errors"
+          }
+        ]
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "database": "default",
+              "table": "otel_logs_v2",
+              "queryType": "table",
+              "mode": "list",
+              "fields": [],
+              "limit": 0
+            }
+          },
+          "pluginVersion": "4.20.0",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    if(ServiceName = '', '(no app label)', ServiceName) AS \"Service\",\n    Namespace                                          AS \"Namespace\",\n    countIf(SeverityText IN ('ERROR', 'FATAL'))        AS \"Errors\",\n    countIf(SeverityText = 'WARN')                     AS \"Warnings\",\n    count()                                            AS \"Total\"\nFROM default.otel_logs_v2\nWHERE $__timeFilter(TimestampTime)\n    AND $__conditionalAll(ServiceName IN (${service:singlequote}), $service)\n    AND $__conditionalAll(Namespace IN (${namespace:singlequote}), $namespace)\n    AND $__conditionalAll(SeverityText IN (${level:singlequote}), $level)\n    AND $__conditionalAll(Stream IN (${stream:singlequote}), $stream)\n    AND ('$search' = ''\n         OR ('$search_mode' = 'token'     AND (hasToken(Body, lower('$search'))\n                                            OR hasToken(Body, upper('$search'))\n                                            OR hasToken(Body, initcap('$search'))))\n         OR ('$search_mode' = 'substring' AND Body ILIKE '%$search%'))\nGROUP BY ServiceName, Namespace\nHAVING \"Errors\" > 0 OR \"Warnings\" > 0\nORDER BY \"Errors\" DESC, \"Warnings\" DESC\nLIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "title": "Services by error volume",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "id": 5,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "meta": {
+            "builderOptions": {
+              "database": "default",
+              "table": "otel_logs_v2",
+              "queryType": "table",
+              "mode": "list",
+              "fields": [],
+              "limit": 0
+            }
+          },
+          "pluginVersion": "4.20.0",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    Pod                                         AS \"Pod\",\n    Namespace                                   AS \"Namespace\",\n    Container                                   AS \"Container\",\n    count()                                     AS \"Lines\",\n    countIf(SeverityText IN ('ERROR', 'FATAL')) AS \"Errors\"\nFROM default.otel_logs_v2\nWHERE $__timeFilter(TimestampTime)\n    AND $__conditionalAll(ServiceName IN (${service:singlequote}), $service)\n    AND $__conditionalAll(Namespace IN (${namespace:singlequote}), $namespace)\n    AND $__conditionalAll(SeverityText IN (${level:singlequote}), $level)\n    AND $__conditionalAll(Stream IN (${stream:singlequote}), $stream)\n    AND ('$search' = ''\n         OR ('$search_mode' = 'token'     AND (hasToken(Body, lower('$search'))\n                                            OR hasToken(Body, upper('$search'))\n                                            OR hasToken(Body, initcap('$search'))))\n         OR ('$search_mode' = 'substring' AND Body ILIKE '%$search%'))\nGROUP BY Pod, Namespace, Container\nORDER BY \"Lines\" DESC\nLIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "title": "Noisiest pods",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 15,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "id": 6,
+      "options": {
+        "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 2,
+          "meta": {
+            "builderOptions": {
+              "database": "default",
+              "table": "otel_logs_v2",
+              "queryType": "table",
+              "mode": "list",
+              "fields": [],
+              "limit": 0
+            }
+          },
+          "pluginVersion": "4.20.0",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    Timestamp    AS timestamp,\n    Body         AS body,\n    SeverityText AS level,\n    ServiceName,\n    Namespace,\n    Pod,\n    Container,\n    Stream,\n    TraceId,\n    SpanId\nFROM default.otel_logs_v2\nWHERE $__timeFilter(TimestampTime)\n    AND $__conditionalAll(ServiceName IN (${service:singlequote}), $service)\n    AND $__conditionalAll(Namespace IN (${namespace:singlequote}), $namespace)\n    AND $__conditionalAll(SeverityText IN (${level:singlequote}), $level)\n    AND $__conditionalAll(Stream IN (${stream:singlequote}), $stream)\n    AND ('$search' = ''\n         OR ('$search_mode' = 'token'     AND (hasToken(Body, lower('$search'))\n                                            OR hasToken(Body, upper('$search'))\n                                            OR hasToken(Body, initcap('$search'))))\n         OR ('$search_mode' = 'substring' AND Body ILIKE '%$search%'))\nORDER BY Timestamp DESC\nLIMIT 1000",
+          "refId": "A"
+        }
+      ],
+      "title": "Logs",
+      "type": "logs",
+      "description": "The `timestamp` / `body` / `level` aliases are what make the ClickHouse plugin emit a log frame rather than a table \u2014 level colouring and the expandable detail view come from those names. Note ORDER BY Timestamp DESC is the one query here that cannot use the sort key (which leads with ServiceName), so keep the time range tight when searching broadly."
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 41,
+  "tags": [
+    "logs",
+    "clickhouse",
+    "observability"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": null,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "definition": "SELECT DISTINCT ServiceName FROM default.otel_logs_v2 WHERE TimestampTime >= $__fromTime AND TimestampTime <= $__toTime AND ServiceName != '' ORDER BY ServiceName",
+        "description": "Populated from ServiceName, which only exists because the collector now derives it from the k8s app label.",
+        "includeAll": true,
+        "label": "Service",
+        "multi": true,
+        "name": "service",
+        "options": [],
+        "query": "SELECT DISTINCT ServiceName FROM default.otel_logs_v2 WHERE TimestampTime >= $__fromTime AND TimestampTime <= $__toTime AND ServiceName != '' ORDER BY ServiceName",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": null,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "definition": "SELECT DISTINCT Namespace FROM default.otel_logs_v2 WHERE TimestampTime >= $__fromTime AND TimestampTime <= $__toTime AND Namespace != '' ORDER BY Namespace",
+        "description": "Kubernetes namespace (materialized column, not a map lookup).",
+        "includeAll": true,
+        "label": "Namespace",
+        "multi": true,
+        "name": "namespace",
+        "options": [],
+        "query": "SELECT DISTINCT Namespace FROM default.otel_logs_v2 WHERE TimestampTime >= $__fromTime AND TimestampTime <= $__toTime AND Namespace != '' ORDER BY Namespace",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "label": "Level",
+        "multi": true,
+        "name": "level",
+        "description": "Hard-coded rather than queried: the set is fixed by the OTel spec, so a DISTINCT scan every dashboard load would buy nothing.",
+        "options": [
+          {
+            "selected": false,
+            "text": "FATAL",
+            "value": "FATAL"
+          },
+          {
+            "selected": false,
+            "text": "ERROR",
+            "value": "ERROR"
+          },
+          {
+            "selected": false,
+            "text": "WARN",
+            "value": "WARN"
+          },
+          {
+            "selected": false,
+            "text": "INFO",
+            "value": "INFO"
+          },
+          {
+            "selected": false,
+            "text": "DEBUG",
+            "value": "DEBUG"
+          },
+          {
+            "selected": false,
+            "text": "TRACE",
+            "value": "TRACE"
+          }
+        ],
+        "query": "FATAL,ERROR,WARN,INFO,DEBUG,TRACE",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "label": "Stream",
+        "multi": true,
+        "name": "stream",
+        "description": "stdout/stderr kept as its own dimension. Deliberately NOT folded into Level \u2014 many services (tailscale, otel-collector, grafana) log all their INFO output to stderr.",
+        "options": [
+          {
+            "selected": false,
+            "text": "stdout",
+            "value": "stdout"
+          },
+          {
+            "selected": false,
+            "text": "stderr",
+            "value": "stderr"
+          }
+        ],
+        "query": "stdout,stderr",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "label": "Search",
+        "description": "Free-text search over the message body.",
+        "name": "search",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "token",
+          "value": "token"
+        },
+        "includeAll": false,
+        "label": "Search mode",
+        "multi": false,
+        "name": "search_mode",
+        "description": "token matches WHOLE WORDS and uses the tokenbf_v1 skip index, so it stays fast. Your term is matched case-insensitively \u2014 'error', 'ERROR' and 'Error' all return the same rows. Whole-word is the real constraint: 'error' does NOT match 'errors'. substring is ILIKE '%...%' \u2014 matches anywhere and in any case, but no index can help it (1.18s on the same data). Use substring when token comes back suspiciously empty.",
+        "options": [
+          {
+            "selected": true,
+            "text": "token",
+            "value": "token"
+          },
+          {
+            "selected": false,
+            "text": "substring",
+            "value": "substring"
+          }
+        ],
+        "query": "token,substring",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "App Logs (ClickHouse)",
+  "uid": "app-logs-clickhouse",
+  "version": 1,
+  "weekStart": ""
+}
